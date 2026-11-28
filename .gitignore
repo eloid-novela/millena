@@ -71,3 +71,10 @@ Testing/
 # Local configuration and container overrides
 *.local.json
 .env
+
+# xmake
+.xmake/
+
+# Local runtime state
+millena-state.json
+*.json.tmp
