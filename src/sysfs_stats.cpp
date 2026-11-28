@@ -1,47 +1,63 @@
-#include "../include/doo/monitor.hpp"
+#include <millena/sysfs_stats.hpp>
+
 #include <fstream>
 #include <stdexcept>
-#include <string>
 #include <utility>
 
-namespace doo 
+namespace millena
 {
-    monitor::monitor(std::string interface_name)
-        : interface_(std::move(interface_name))
+namespace
+{
+std::string read_line(const std::filesystem::path& path)
+{
+    std::ifstream file(path);
+    std::string line;
+    if (!file || !std::getline(file, line))
     {
+        throw std::runtime_error("Cannot read " + path.string());
     }
+    return line;
+}
 
-    std::uint64_t monitor::read_bytes(const std::string& path) const
+std::uint64_t read_counter(const std::filesystem::path& path)
+{
+    const auto text = read_line(path);
+    try
     {
-        std::ifstream file(path);
-        if (!file)
+        std::size_t consumed = 0;
+        const auto value = std::stoull(text, &consumed);
+        if (consumed == text.size())
         {
-            throw std::runtime_error("Cannot read network statistics: " + path);
+            return value;
         }
-        std::uint64_t bytes{};
-        file >> bytes;
-
-        return bytes;
     }
-
-    std::uint64_t monitor::get_total_downloaded_since(const std::string& timestamp) const
+    catch (const std::logic_error&)
     {
-        (void)timestamp;
-        const auto bytes = read_bytes("/sys/class/net/" + interface_ + "/statistics/rx_bytes");
-        return bytes;
     }
+    throw std::runtime_error("Invalid counter value in " + path.string() + ": " + text);
+}
+}
 
-    std::uint64_t monitor::get_total_uploaded_since(const std::string& timestamp) const
-    {
-        (void)timestamp;
-        const auto bytes = read_bytes("/sys/class/net/" + interface_ + "/statistics/tx_bytes");
-        return bytes;
-    }
+SysfsStats::SysfsStats(
+    std::string interface_name,
+    std::filesystem::path sysfs_net_root,
+    std::filesystem::path boot_id_path)
+    : interface_(std::move(interface_name)),
+      sysfs_net_root_(std::move(sysfs_net_root)),
+      boot_id_path_(std::move(boot_id_path))
+{
+}
 
-    std::uint64_t monitor::get_total_since(const std::string& timestamp) const 
-    {
-        const auto d = get_total_downloaded_since(timestamp);
-        const auto u = get_total_uploaded_since(timestamp);
-        return d+u;
-    }
+Sample SysfsStats::sample() const
+{
+    const auto directory = sysfs_net_root_ / interface_;
+    const auto received = read_counter(directory / "statistics" / "rx_bytes");
+    const auto transmitted = read_counter(directory / "statistics" / "tx_bytes");
+
+    // Counters restart from zero after a reboot (new boot id) or when the
+    // interface is re-created (new ifindex).
+    const auto generation = read_line(boot_id_path_) + "/" + read_line(directory / "ifindex");
+
+    return Sample{.bytes = received + transmitted, .generation = generation};
+}
 }
