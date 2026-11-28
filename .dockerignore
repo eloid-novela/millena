@@ -8,4 +8,4 @@ CMakeFiles
 Testing
 *.log
 *.tmp
-.env
+.env.xmake
