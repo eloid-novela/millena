@@ -1,20 +1,26 @@
 #pragma once
 
-#include <cstdint>
+#include "stats_source.hpp"
+
+#include <filesystem>
 #include <string>
 
-namespace doo 
+namespace millena
 {
-class monitor 
-{   
-    public:
-        explicit monitor(std::string interface_name);
-        std::uint64_t get_total_downloaded_since(const std::string& timestamp) const;
-        std::uint64_t get_total_uploaded_since(const std::string& timestamp) const;
-        std::uint64_t get_total_since(const std::string& timestamp) const;
+// Reads rx/tx counters from /sys/class/net/<interface>/statistics.
+class SysfsStats : public StatsSource
+{
+public:
+    explicit SysfsStats(
+        std::string interface_name,
+        std::filesystem::path sysfs_net_root = "/sys/class/net",
+        std::filesystem::path boot_id_path = "/proc/sys/kernel/random/boot_id");
 
-    private:
-        std::uint64_t read_bytes(const std::string& path) const;
-        std::string interface_;
+    Sample sample() const override;
+
+private:
+    std::string interface_;
+    std::filesystem::path sysfs_net_root_;
+    std::filesystem::path boot_id_path_;
 };
 }
