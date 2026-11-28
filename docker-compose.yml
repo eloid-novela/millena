@@ -1,14 +1,17 @@
 services:
-  doo:
+  millena:
     build:
       context: .
-    container_name: doo
+    container_name: millena
     restart: unless-stopped
-    command: ["--config", "/etc/doo/doo.json"]
+    command: ["--config", "/etc/millena/millena.json"]
     volumes:
-      - ./configs:/etc/doo:ro
-      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - ./configs:/etc/millena:ro
+      - millena-state:/var/lib/millena
+    # Host networking so the container sees and controls the host's interfaces.
     network_mode: host
     cap_add:
       - NET_ADMIN
-    privileged: true
+
+volumes:
+  millena-state:

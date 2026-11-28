@@ -1,0 +1,7 @@
+{
+  "limit_gb": 5,
+  "period": "monthly",
+  "interface": "eth0",
+  "poll_interval_seconds": 60,
+  "state_file": "/var/lib/millena/state.json"
+}
