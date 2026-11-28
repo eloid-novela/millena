@@ -1,13 +1,16 @@
-#include <iostream>
-#include "../include/doo/app.hpp"
+#include <millena/app.hpp>
+#include <millena/logger.hpp>
 
-int main(int argc, char** argv) try
+#include <exception>
+#include <string>
+
+int main(int argc, char** argv)
+try
 {
-    doo::app app;
-    return app.run(argc, argv);
+    return millena::App{}.run(argc, argv);
 }
-catch (const std::exception& e)
+catch (const std::exception& error)
 {
-    std::cerr << "[Doo] Fatal error: " << e.what() << '\n';
-    return 1;
+    millena::Logger::error(std::string("Fatal error: ") + error.what());
+    return millena::exit_code::error;
 }
